@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="koch">
+
+  <!-- Frames are prefixed so they don't clash with the UR/Kinova base_link etc. -->
+  <xacro:arg name="prefix" default="koch_"/>
+  <!-- leader: 6x XL330-M077 with handle + trigger (default). follower: gripper version. -->
+  <xacro:arg name="variant" default="leader"/>
+  <xacro:arg name="with_platform" default="false"/>
+  <xacro:arg name="port_name" default="/dev/ttyUSB0"/>
+  <xacro:arg name="baud_rate" default="1000000"/>
+  <xacro:arg name="use_mock_hardware" default="true"/>
+  <!-- leader: torque off on IDs 1-5, trigger (ID 6) as a soft spring. hold: torque on, all position mode. -->
+  <xacro:arg name="mode" default="leader"/>
+  <!-- leader only: angle (rad) between the shoulder_lift motor zero and the model zero -->
+  <xacro:arg name="shoulder_lift_offset" default="0.0"/>
+  <xacro:arg name="wrist_roll_offset" default="-1.5707963"/>
+
+  <xacro:property name="variant" value="$(arg variant)"/>
+
+  <xacro:if value="${variant == 'leader'}">
+    <xacro:include filename="$(find koch_description)/urdf/koch_leader.xacro"/>
+    <xacro:koch_leader_arm prefix="$(arg prefix)" with_platform="$(arg with_platform)"
+                           shoulder_lift_offset="$(arg shoulder_lift_offset)"
+                           wrist_roll_offset="$(arg wrist_roll_offset)"/>
+  </xacro:if>
+  <xacro:if value="${variant == 'follower'}">
+    <xacro:include filename="$(find koch_description)/urdf/koch.xacro"/>
+    <xacro:koch_arm prefix="$(arg prefix)"/>
+  </xacro:if>
+
+  <xacro:include filename="$(find koch_description)/urdf/koch.ros2_control.xacro"/>
+  <xacro:koch_ros2_control prefix="$(arg prefix)"
+                           port_name="$(arg port_name)"
+                           baud_rate="$(arg baud_rate)"
+                           use_mock_hardware="$(arg use_mock_hardware)"
+                           mode="$(arg mode)"/>
+</robot>

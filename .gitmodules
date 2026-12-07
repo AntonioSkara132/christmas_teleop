@@ -1,0 +1,3 @@
+[submodule "src/agx_arm_ros"]
+	path = src/agx_arm_ros
+	url = https://github.com/agilexrobotics/agx_arm_ros.git

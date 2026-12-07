@@ -1,0 +1,30 @@
+# MoveIt Servo settings for the Piper (group "arm"), used by koch_piper_servo.launch.py.
+# Servo takes joint velocity commands (JointJog) from koch_piper_servo.py, checks them against the joint
+# limits and the planning scene (self-collision and the planning_space.yaml objects), and sends the
+# result to the vendor arm_controller (JointTrajectoryController).
+publish_period: 0.01              # s, 100 Hz
+max_expected_latency: 0.1
+incoming_command_timeout: 0.1     # s: no new command for this long -> Servo stops the arm
+command_in_type: speed_units      # JointJog velocities in rad/s
+scale:
+  joint: 1.0
+move_group_name: arm
+command_out_type: trajectory_msgs/JointTrajectory
+command_out_topic: arm_controller/joint_trajectory
+joint_topic: control/joint_states # the vendor ros2_control mock state (what is sent to the arm)
+publish_joint_positions: true
+publish_joint_velocities: false          # the vendor arm_controller rejects trajectories whose last point has a velocity
+publish_joint_accelerations: false
+use_smoothing: true
+smoothing_filter_plugin_name: online_signal_smoothing::AccelerationLimitedPlugin
+is_primary_planning_scene_monitor: false              # move_group holds the scene; Servo follows it
+monitored_planning_scene_topic: /monitored_planning_scene
+check_octomap_collisions: false
+check_collisions: true
+collision_check_rate: 50.0
+self_collision_proximity_threshold: 0.01  # m: start slowing down this far from a self-collision
+scene_collision_proximity_threshold: 0.03 # m: same, for the planning-space walls/table
+lower_singularity_threshold: 30.0         # joint commands only; kept high so they are rarely slowed
+hard_stop_singularity_threshold: 90.0
+joint_limit_margins: [0.05]               # rad kept clear of each joint limit
+halt_all_joints_in_joint_mode: true

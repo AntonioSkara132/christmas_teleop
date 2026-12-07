@@ -1,0 +1,154 @@
+<?xml version="1.0"?>
+<!--
+  Koch v1.1 arm, kinematics and meshes taken from the MuJoCo Menagerie
+  "low_cost_robot_arm" model (Apache-2.0, see meshes/LICENSE.menagerie),
+  which is itself derived from the koch-v1-1 follower URDF.
+
+  Joint names follow LeRobot's Koch naming. Dynamixel IDs:
+    1 shoulder_pan   2 shoulder_lift   3 elbow_flex
+    4 wrist_flex     5 wrist_roll      6 gripper
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="koch_arm" params="prefix">
+
+    <material name="koch_white"><color rgba="0.85 0.85 0.85 1"/></material>
+    <material name="koch_black"><color rgba="0.1 0.1 0.1 1"/></material>
+
+    <!-- link with a printed part (white), servo (black) and the part used for collision -->
+    <xacro:macro name="koch_link" params="name mesh motor:=true *inertial">
+      <link name="${prefix}${name}">
+        <xacro:insert_block name="inertial"/>
+        <visual>
+          <geometry><mesh filename="package://koch_description/meshes/${mesh}.stl"/></geometry>
+          <material name="koch_white"/>
+        </visual>
+        <xacro:if value="${motor}">
+          <visual>
+            <geometry><mesh filename="package://koch_description/meshes/${mesh}_motor.stl"/></geometry>
+            <material name="koch_black"/>
+          </visual>
+        </xacro:if>
+        <collision>
+          <geometry><mesh filename="package://koch_description/meshes/${mesh}.stl"/></geometry>
+        </collision>
+      </link>
+    </xacro:macro>
+
+    <!-- XL330-M077: ~0.2 Nm stall torque. Velocity limit kept conservative. -->
+    <xacro:property name="effort" value="0.2"/>
+    <xacro:property name="velocity" value="3.0"/>
+
+    <!-- Root link: no inertia (KDL ignores it on the root, and the base is clamped down). -->
+    <link name="${prefix}base_link">
+      <visual>
+        <geometry><mesh filename="package://koch_description/meshes/base_link.stl"/></geometry>
+        <material name="koch_white"/>
+      </visual>
+      <visual>
+        <geometry><mesh filename="package://koch_description/meshes/base_link_motor.stl"/></geometry>
+        <material name="koch_black"/>
+      </visual>
+      <collision>
+        <geometry><mesh filename="package://koch_description/meshes/base_link.stl"/></geometry>
+      </collision>
+    </link>
+
+    <xacro:koch_link name="shoulder_pan_link" mesh="shoulder_rotation">
+      <inertial>
+        <mass value="0.05014"/>
+        <origin xyz="0.011924 -0.00048792 0.013381" rpy="-0.39168 -1.56632 -2.69773"/>
+        <inertia ixx="1.44921e-05" ixy="0" ixz="0" iyy="1.2371e-05" iyz="0" izz="7.59138e-06"/>
+      </inertial>
+    </xacro:koch_link>
+
+    <xacro:koch_link name="upper_arm_link" mesh="shoulder_to_elbow">
+      <inertial>
+        <mass value="0.050177"/>
+        <origin xyz="0.0011747 0.02097 0.071547" rpy="0.00008 0.09929 0.00074"/>
+        <inertia ixx="3.73065e-05" ixy="0" ixz="0" iyy="3.3772e-05" iyz="0" izz="7.94901e-06"/>
+      </inertial>
+    </xacro:koch_link>
+
+    <xacro:koch_link name="forearm_link" mesh="elbow_to_wrist_extension">
+      <inertial>
+        <mass value="0.06379"/>
+        <origin xyz="-0.05537 0.014505 0.0028659" rpy="3.13637 -1.55976 0.00505"/>
+        <inertia ixx="2.45081e-05" ixy="0" ixz="0" iyy="2.2231e-05" iyz="0" izz="7.34061e-06"/>
+      </inertial>
+    </xacro:koch_link>
+
+    <xacro:koch_link name="wrist_link" mesh="elbow_to_wrist">
+      <inertial>
+        <mass value="0.019805"/>
+        <origin xyz="-0.02652 0.019195 -9.0614e-06" rpy="1.57003 0.00137 0.01505"/>
+        <inertia ixx="2.95813e-06" ixy="0" ixz="0" iyy="2.8759e-06" iyz="0" izz="1.07787e-06"/>
+      </inertial>
+    </xacro:koch_link>
+
+    <xacro:koch_link name="gripper_static_link" mesh="gripper_static_finger">
+      <inertial>
+        <mass value="0.029277"/>
+        <origin xyz="-0.019091 0.0053379 0.00018011" rpy="2.28030 -1.55650 0.57185"/>
+        <inertia ixx="8.11303e-06" ixy="0" ixz="0" iyy="7.14908e-06" iyz="0" izz="3.27429e-06"/>
+      </inertial>
+    </xacro:koch_link>
+
+    <xacro:koch_link name="gripper_moving_link" mesh="gripper_moving_finger" motor="false">
+      <inertial>
+        <mass value="0.012831"/>
+        <origin xyz="-0.02507 0.0010817 -0.01414" rpy="1.60533 -0.00147 1.41297"/>
+        <inertia ixx="3.49922e-06" ixy="0" ixz="0" iyy="2.45768e-06" iyz="0" izz="1.4645e-06"/>
+      </inertial>
+    </xacro:koch_link>
+
+    <joint name="${prefix}shoulder_pan" type="revolute">
+      <parent link="${prefix}base_link"/>
+      <child link="${prefix}shoulder_pan_link"/>
+      <origin xyz="0.012 0 0.0409"/>
+      <axis xyz="0 0 -1"/>
+      <limit lower="-2.2" upper="2.2" effort="${effort}" velocity="${velocity}"/>
+    </joint>
+
+    <joint name="${prefix}shoulder_lift" type="revolute">
+      <parent link="${prefix}shoulder_pan_link"/>
+      <child link="${prefix}upper_arm_link"/>
+      <origin xyz="0 -0.0209 0.0154"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-1.57" upper="0.6" effort="${effort}" velocity="${velocity}"/>
+    </joint>
+
+    <joint name="${prefix}elbow_flex" type="revolute">
+      <parent link="${prefix}upper_arm_link"/>
+      <child link="${prefix}forearm_link"/>
+      <origin xyz="-0.0148 0.0065 0.1083"/>
+      <axis xyz="0 -1 0"/>
+      <limit lower="-1.57" upper="1.45" effort="${effort}" velocity="${velocity}"/>
+    </joint>
+
+    <joint name="${prefix}wrist_flex" type="revolute">
+      <parent link="${prefix}forearm_link"/>
+      <child link="${prefix}wrist_link"/>
+      <origin xyz="-0.10048 5e-05 0.0026999"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-2.0" upper="2.0" effort="${effort}" velocity="${velocity}"/>
+    </joint>
+
+    <joint name="${prefix}wrist_roll" type="revolute">
+      <parent link="${prefix}wrist_link"/>
+      <child link="${prefix}gripper_static_link"/>
+      <origin xyz="-0.045 0.013097 0"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="-3.14" upper="3.14" effort="${effort}" velocity="${velocity}"/>
+    </joint>
+
+    <joint name="${prefix}gripper" type="revolute">
+      <parent link="${prefix}gripper_static_link"/>
+      <child link="${prefix}gripper_moving_link"/>
+      <origin xyz="-0.01315 -0.0075 0.0145"/>
+      <axis xyz="0 0 -1"/>
+      <limit lower="-1.6" upper="0.032" effort="${effort}" velocity="${velocity}"/>
+    </joint>
+
+  </xacro:macro>
+</robot>

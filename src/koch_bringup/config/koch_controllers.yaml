@@ -1,0 +1,36 @@
+# Namespaced under /koch by the launch file.
+/**/controller_manager:
+  ros__parameters:
+    update_rate: 100
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    arm_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    position_controller:
+      type: position_controllers/JointGroupPositionController
+
+/**/position_controller:
+  ros__parameters:
+    joints:
+      - koch_shoulder_pan
+      - koch_shoulder_lift
+      - koch_elbow_flex
+      - koch_wrist_flex
+      - koch_wrist_roll
+      - koch_gripper
+
+/**/arm_controller:
+  ros__parameters:
+    joints:
+      - koch_shoulder_pan
+      - koch_shoulder_lift
+      - koch_elbow_flex
+      - koch_wrist_flex
+      - koch_wrist_roll
+      - koch_gripper
+    command_interfaces: [position]
+    state_interfaces: [position, velocity]
+    allow_partial_joints_goal: true

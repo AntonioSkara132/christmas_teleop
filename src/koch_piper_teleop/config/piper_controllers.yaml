@@ -1,0 +1,14 @@
+# controller_manager for the Piper commands (namespace /piper_teleop). The hardware is a mock:
+# its state is the command after ros2_control has applied the URDF joint limits.
+/piper_teleop/controller_manager:
+  ros__parameters:
+    update_rate: 100
+    enforce_command_limits: true          # clamp every command to the URDF position and velocity limits
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    position_controller:
+      type: position_controllers/JointGroupPositionController
+
+/piper_teleop/position_controller:
+  ros__parameters:
+    joints: [joint1, joint2, joint3, joint4, joint5, joint6, gripper]

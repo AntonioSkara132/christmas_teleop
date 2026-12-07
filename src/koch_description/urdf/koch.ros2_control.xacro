@@ -1,0 +1,106 @@
+<?xml version="1.0"?>
+<!--
+  ros2_control block for the Koch arm on a U2D2.
+  use_mock_hardware:=true swaps in mock_components so controllers can be
+  tested without the arm. Torque is left OFF at startup (disable_torque_at_init).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="koch_ros2_control" params="prefix port_name baud_rate use_mock_hardware mode:=leader">
+    <ros2_control name="${prefix}KochSystem" type="system">
+      <hardware>
+        <xacro:if value="${use_mock_hardware}">
+          <plugin>mock_components/GenericSystem</plugin>
+        </xacro:if>
+        <xacro:unless value="${use_mock_hardware}">
+          <plugin>dynamixel_hardware_interface/DynamixelHardware</plugin>
+          <param name="port_name">${port_name}</param>
+          <param name="baud_rate">${baud_rate}</param>
+          <param name="error_timeout_ms">500</param>
+          <param name="dynamixel_model_folder">/param/dxl_model</param>
+          <param name="number_of_joints">6</param>
+          <param name="number_of_transmissions">6</param>
+          <param name="disable_torque_at_init">true</param>
+          <param name="dynamixel_state_pub_msg_name">dynamixel_hardware_interface/dxl_state</param>
+          <param name="get_dynamixel_data_srv_name">dynamixel_hardware_interface/get_dxl_data</param>
+          <param name="set_dynamixel_data_srv_name">dynamixel_hardware_interface/set_dxl_data</param>
+          <param name="reboot_dxl_srv_name">dynamixel_hardware_interface/reboot_dxl</param>
+          <param name="set_dxl_torque_srv_name">dynamixel_hardware_interface/set_dxl_torque</param>
+        </xacro:unless>
+      </hardware>
+
+      <xacro:macro name="koch_joint" params="name">
+        <joint name="${prefix}${name}">
+          <command_interface name="position"/>
+          <state_interface name="position"/>
+          <state_interface name="velocity"/>
+        </joint>
+      </xacro:macro>
+
+      <xacro:koch_joint name="shoulder_pan"/>
+      <xacro:koch_joint name="shoulder_lift"/>
+      <xacro:koch_joint name="elbow_flex"/>
+      <xacro:koch_joint name="wrist_flex"/>
+      <xacro:koch_joint name="wrist_roll"/>
+      <xacro:koch_joint name="gripper"/>
+
+      <xacro:unless value="${use_mock_hardware}">
+        <!-- One gpio per servo; order matches the joints above (identity transmission).
+             torque: 1 = enabled at activation, 0 = left off (driver never enables it).
+             op_mode: 3 = position, 5 = current-based position (soft, current-limited). -->
+        <xacro:macro name="koch_dxl" params="id torque op_mode goal_current:=0">
+          <gpio name="dxl${id}">
+            <param name="type">dxl</param>
+            <param name="ID">${id}</param>
+            <command_interface name="Goal Position"/>
+            <state_interface name="Present Position"/>
+            <state_interface name="Present Velocity"/>
+            <param name="Torque Enable">${torque}</param>
+            <param name="Operating Mode">${op_mode}</param>
+            <param name="Return Delay Time">0</param>
+            <xacro:if value="${op_mode == 5}">
+              <param name="Goal Current">${goal_current}</param> <!-- mA -->
+            </xacro:if>
+          </gpio>
+        </xacro:macro>
+
+        <xacro:if value="${mode == 'leader'}">
+          <xacro:koch_dxl id="1" torque="0" op_mode="3"/>
+          <xacro:koch_dxl id="2" torque="0" op_mode="3"/>
+          <xacro:koch_dxl id="3" torque="0" op_mode="3"/>
+          <xacro:koch_dxl id="4" torque="0" op_mode="3"/>
+          <xacro:koch_dxl id="5" torque="0" op_mode="3"/>
+          <xacro:koch_dxl id="6" torque="1" op_mode="5" goal_current="100"/>
+        </xacro:if>
+        <!-- compliant: torque on everywhere, current-capped position mode. The servo pushes
+             toward its goal with at most goal_current mA; koch_bringup/compliant_hold moves
+             the goal to wherever you push the arm. IDs 2-3 carry the arm's weight. -->
+        <xacro:if value="${mode == 'compliant'}">
+          <xacro:koch_dxl id="1" torque="1" op_mode="5" goal_current="150"/>
+          <xacro:koch_dxl id="2" torque="1" op_mode="5" goal_current="400"/>
+          <xacro:koch_dxl id="3" torque="1" op_mode="5" goal_current="400"/>
+          <xacro:koch_dxl id="4" torque="1" op_mode="5" goal_current="150"/>
+          <xacro:koch_dxl id="5" torque="1" op_mode="5" goal_current="100"/>
+          <xacro:koch_dxl id="6" torque="1" op_mode="5" goal_current="100"/>
+        </xacro:if>
+        <!-- limp: torque off on all six, fully read-only -->
+        <xacro:if value="${mode == 'limp'}">
+          <xacro:koch_dxl id="1" torque="0" op_mode="3"/>
+          <xacro:koch_dxl id="2" torque="0" op_mode="3"/>
+          <xacro:koch_dxl id="3" torque="0" op_mode="3"/>
+          <xacro:koch_dxl id="4" torque="0" op_mode="3"/>
+          <xacro:koch_dxl id="5" torque="0" op_mode="3"/>
+          <xacro:koch_dxl id="6" torque="0" op_mode="3"/>
+        </xacro:if>
+        <xacro:if value="${mode == 'hold'}">
+          <xacro:koch_dxl id="1" torque="1" op_mode="3"/>
+          <xacro:koch_dxl id="2" torque="1" op_mode="3"/>
+          <xacro:koch_dxl id="3" torque="1" op_mode="3"/>
+          <xacro:koch_dxl id="4" torque="1" op_mode="3"/>
+          <xacro:koch_dxl id="5" torque="1" op_mode="3"/>
+          <xacro:koch_dxl id="6" torque="1" op_mode="3"/>
+        </xacro:if>
+      </xacro:unless>
+    </ros2_control>
+  </xacro:macro>
+</robot>

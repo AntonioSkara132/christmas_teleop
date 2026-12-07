@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Hold the Koch arm where you leave it, while staying pushable.
+
+Run with the arm in mode:=compliant (current-capped position mode). Each joint's
+goal stays put until you move that joint by hand; while it is moving (fast enough,
+or pushed far enough from its goal) the goal follows it, so when you let go the
+arm holds the new pose.
+
+Publishes to position_controller/commands (JointGroupPositionController).
+"""
+import rclpy
+from rclpy.node import Node
+from sensor_msgs.msg import JointState
+from std_msgs.msg import Float64MultiArray
+
+
+class CompliantHold(Node):
+    def __init__(self):
+        super().__init__('compliant_hold')
+        self.joints = self.declare_parameter('joints', [
+            'koch_shoulder_pan', 'koch_shoulder_lift', 'koch_elbow_flex',
+            'koch_wrist_flex', 'koch_wrist_roll', 'koch_gripper']).value
+        # Joint counts as "being moved" above this speed (rad/s; 1 servo tick = 0.024).
+        self.vel_th = self.declare_parameter('velocity_threshold', 0.15).value
+        # ...or when pushed further than this from its goal (rad).
+        self.err_th = self.declare_parameter('error_threshold', 0.15).value
+        # Joints the goal never follows (e.g. ['koch_gripper'] to keep the trigger springing back).
+        self.fixed = set(self.declare_parameter('fixed_joints', ['']).value) - {''}
+        rate = self.declare_parameter('rate', 50.0).value
+
+        self.pos, self.vel, self.goal = {}, {}, None
+        self.pub = self.create_publisher(Float64MultiArray, 'position_controller/commands', 10)
+        self.create_subscription(JointState, 'joint_states', self.on_state, 10)
+        self.create_timer(1.0 / rate, self.tick)
+        self.get_logger().info(
+            f'waiting for joint_states (vel_th={self.vel_th} rad/s, err_th={self.err_th} rad)')
+
+    def on_state(self, msg):
+        for i, n in enumerate(msg.name):
+            if i < len(msg.position):
+                self.pos[n] = msg.position[i]
+            if i < len(msg.velocity):
+                self.vel[n] = msg.velocity[i]
+
+    def tick(self):
+        if not all(j in self.pos for j in self.joints):
+            return
+        if self.goal is None:  # start by holding exactly where the arm is
+            self.goal = {j: self.pos[j] for j in self.joints}
+            self.get_logger().info('holding current pose; push the arm to move it')
+        for j in self.joints:
+            if j in self.fixed:
+                continue
+            moving = abs(self.vel.get(j, 0.0)) > self.vel_th
+            pushed = abs(self.pos[j] - self.goal[j]) > self.err_th
+            if moving or pushed:
+                self.goal[j] = self.pos[j]
+        self.pub.publish(Float64MultiArray(data=[self.goal[j] for j in self.joints]))
+
+
+def main():
+    rclpy.init()
+    node = CompliantHold()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
+
+
+if __name__ == '__main__':
+    main()

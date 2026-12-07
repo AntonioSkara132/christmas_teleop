@@ -1,0 +1,42 @@
+# Parameters of koch_piper_teleop.py: Koch leader (by hand) -> AgileX Piper, joint to joint.
+koch_piper_teleop:
+  ros__parameters:
+    # --- mapping, one entry per Piper joint (joint1 .. joint6)
+    mode: relative            # relative: Piper moves by what the Koch moved since the clutch press (no calibration needed)
+                              # absolute: piper = offset + sign * scale * koch (needs offsets; waits on press until the Koch matches)
+    koch_joints: [koch_shoulder_pan, koch_shoulder_lift, koch_elbow_flex, '', koch_wrist_flex, koch_wrist_roll]
+                              # '' = that Piper joint holds its pose (joint4, forearm roll: the Koch has no such joint)
+    signs:   [1.0, -1.0, 1.0, 1.0, -1.0, 1.0]    # joint2 and joint5 checked on the arms: opposite. Others not checked yet
+    scales:  [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    offsets: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]     # absolute mode only, rad
+
+    # --- Piper limits the target is clipped to (the controller_manager enforces the URDF ones again)
+    piper_lower: [-2.617994, 0.0, -2.96706, -1.74533, -1.22173, -2.96706]
+    piper_upper: [2.617994, 3.141593, 0.0, 1.74533, 1.22173, 2.96706]
+    limit_margin: 0.05        # rad kept clear of each limit
+
+    # --- gripper: Koch trigger angle -> Piper gripper width
+    use_gripper: true         # false if the Piper has no gripper (effector_type none)
+    koch_trigger: koch_gripper
+    trigger_closed: 0.0       # rad, trigger released  -> gripper closed. Placeholder: read both ends off /koch/joint_states
+    trigger_open: 0.6         # rad, trigger squeezed  -> gripper fully open
+    gripper_max: 0.07         # m
+    gripper_force: 1.0        # N
+
+    # --- MoveIt Servo version (koch_piper_servo.py) only
+    gain: 4.0                 # 1/s: joint velocity sent to Servo = gain * (target - current command)
+    max_velocity: [1.0, 1.0, 1.0, 2.0, 2.0, 2.0]   # rad/s, per Piper joint
+
+    # --- timing and safety
+    rate: 100.0               # Hz
+    sync_tolerance: 0.02      # rad: the command must be at the Piper's position before engaging
+    engage_tolerance: 0.15    # rad, absolute mode: how close the Koch must match the Piper to engage
+    max_tracking_error: 0.35  # rad: Piper further than this from its command -> FAULT
+    clutch_timeout: 0.3       # s
+    state_timeout: 0.25       # s without Koch / Piper joint states -> stop
+
+    # --- topics and output
+    koch_joint_states: /koch/joint_states
+    piper_feedback: /feedback/joint_states     # driver started with namespace X: /X/feedback/joint_states
+    piper_command: /control/joint_states       # and /X/control/joint_states
+    dry_run: true             # true: commands go to ~/preview only, the Piper does not move

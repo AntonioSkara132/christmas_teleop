@@ -1,0 +1,15 @@
+# The Piper's allowed space, as collision boxes added to MoveIt's planning scene at startup.
+# Servo slows down and stops the arm before any part of it touches one of these.
+# PLACEHOLDER values: measure your table and the space you want, then edit.
+# Frame: base_link (Piper base, x forward, z up). size and position in metres (box centre).
+frame: base_link
+boxes:
+  - {name: table,     size: [1.2, 1.2, 0.02], position: [0.0, 0.0, -0.015]}  # top 5 mm below the base
+  - {name: wall_front, size: [0.02, 1.2, 1.0], position: [0.55, 0.0, 0.5]}
+  - {name: wall_back,  size: [0.02, 1.2, 1.0], position: [-0.35, 0.0, 0.5]}
+  - {name: wall_left,  size: [1.2, 0.02, 1.0], position: [0.0, 0.5, 0.5]}
+  - {name: wall_right, size: [1.2, 0.02, 1.0], position: [0.0, -0.5, 0.5]}
+  - {name: ceiling,    size: [1.2, 1.2, 0.02], position: [0.0, 0.0, 0.75]}
+# Pairs allowed to touch (the base stands on the table). Servo ignores these when checking distances.
+allowed_contacts:
+  - [table, base_link]
