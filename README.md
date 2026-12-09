@@ -7,6 +7,7 @@ Teleoperation of an AgileX **Piper** with a **Koch v1.1 leader** arm, ROS 2 Jazz
 | `src/koch_description` | Koch URDF and meshes, ros2_control with `dynamixel_hardware_interface` |
 | `src/koch_bringup` | Starts the Koch and publishes `/koch/joint_states` |
 | `src/koch_piper_teleop` | Maps Koch joints onto the Piper, with a clutch; details in its [README](src/koch_piper_teleop/README.md) |
+| `src/christmas_extruder` | Piping extruder tool: model, and the Dynamixel MX-64 driver that turns `/extruder/flow` into plunger speed |
 | `src/agx_arm_ros` | Piper driver, git submodule of [agilexrobotics/agx_arm_ros](https://github.com/agilexrobotics/agx_arm_ros) |
 
 ## Install

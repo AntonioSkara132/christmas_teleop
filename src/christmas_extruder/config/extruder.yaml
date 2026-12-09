@@ -1,0 +1,30 @@
+# Christmas extruder: Dynamixel MX-64 (protocol 1.0, 1 Mbps, ID 2) pushing the cartridge's plunger through gears and a rack.
+christmas_extruder:
+  ros__parameters:
+    sim: false                  # true: no hardware, the plunger is simulated
+    port: /dev/ttyUSB1          # better: /dev/serial/by-id/... (stays the same when re-plugged)
+    baud: 1000000
+    id: 2
+    configure_wheel_mode: false # true: set the servo to wheel mode if it is not (writes its EEPROM, once)
+
+    # mechanics (position, end of travel)
+    mm_per_rev: 1.43            # plunger travel per motor revolution [mm]: 10 mm divided by the ~7:1 gearing (2026-12-08)
+    push_direction: -1          # +1: positive (CCW) motor rotation pushes the plunger, -1: the other way (measured 2026-12-08)
+    max_travel_mm: 80.0         # plunger travel from a full to an empty cartridge [mm]
+
+    # speed profile, as on the MX-64 frosting page: servo wheel units (0.114 rpm each, like Dynamixel Wizard),
+    # on the MOTOR (the plunger moves ~7x slower through the gears)
+    feed_speed: 21              # slow feed at flow = 1.0 (scaled by the flow value)
+    boost_speed: 240            # when the flow starts: fast push ...
+    boost_time: 2.0             # ... for this long [s] (0 = no boost)
+    retract_speed: 240          # when the flow stops: pull back (anti-drip) ...
+    retract_time: 2.0           # ... for this long [s] (0 = no retract)
+    prime_time: 2.0             # /extruder/prime: push at boost_speed this long [s]
+    max_motor_rpm: 40.0         # hard limit of the motor speed (240 units = 27.4 rpm)
+    flow_timeout: 0.3           # s without /extruder/flow -> flow 0 (the drawing program publishes at 50 Hz)
+
+    # protection
+    load_limit: 80.0            # % of the MX-64's max torque ...
+    load_time: 0.3              # ... for this long -> 'jammed', stopped until /extruder/reset
+    rate: 50.0                  # control loop [Hz]
+    joint_name: ur5e_piping_plunger
